@@ -1,0 +1,28 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: simple-coffee-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  backend:
+    build:
+      context: ./back-end
+      dockerfile: Dockerfile
+    container_name: simple-coffee-backend
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    env_file:
+      - ./back-end/.env
+    environment:
+      PORT: ${PORT:-3000}
+      MONGODB_URI: mongodb://mongo:27017/SimpleCoffeeDB
+    ports:
+      - "3000:3000"
+
+volumes:
+  mongo_data:
