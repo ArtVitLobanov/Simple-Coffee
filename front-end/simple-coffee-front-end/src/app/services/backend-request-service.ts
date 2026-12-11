@@ -3,6 +3,7 @@ import { HttpClient, HttpErrorResponse, HttpRequest, HttpResponse } from "@angul
 import { DataModels } from "../data-models/data-models";
 import { of, Observable, throwError } from "rxjs";
 import { map, catchError } from "rxjs/operators";
+import { environment } from "../../environments/environment";
 
 // This service provides the connection with backend server
 
@@ -10,7 +11,7 @@ import { map, catchError } from "rxjs/operators";
     providedIn: 'root'
 })
 export class BackendRequestService {
-    private backendApiURL: string = "http://localhost:3000/api"
+    private backendApiURL: string = environment.apiUrl;
     constructor(private http: HttpClient) {}
 
     getProducts(): Observable<DataModels.ProductData[]> {
