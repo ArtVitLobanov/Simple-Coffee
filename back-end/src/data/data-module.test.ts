@@ -1,4 +1,4 @@
-import { describe, expect, test } from "@jest/globals";
+import { describe, expect, test } from "vitest";
 import { DataModule } from "./data-module.js";
 
 describe("DataModule.OrderData (unit tests)", () => {
