@@ -48,6 +48,10 @@ app.use(session({
   }
 }))
 
+app.get("/", (req, res) => {
+  res.status(200).json({ status: "ok", service: "Simple-Coffee API" });
+});
+
 // routes for products
 app.use("/api/products", productsRoutes)
 
