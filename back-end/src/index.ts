@@ -14,6 +14,7 @@ import { LoggingMiddleware } from "./middleware/logging-middleware.js";
 import { envConfig } from "./config/env.js";
 
 import { logger } from "./config/logger.js";
+import mongoose from "mongoose";
 
 // Expanding session
 declare module 'express-session'{
@@ -55,6 +56,14 @@ app.use(LoggingMiddleware.incomingHttpRequest)
 
 app.get("/", (req, res) => {
   res.status(200).json({ status: "ok", service: "Simple-Coffee API" });
+});
+
+app.get("/health", (_req, res) => {
+    const dbConnected = mongoose.connection.readyState === 1;
+    if (!dbConnected) {
+        return res.status(503).json({ status: "degraded", db: "disconnected"});
+    }
+    return res.status(200).json({ status: "ok", db: "connected"});
 });
 
 // routes for products
