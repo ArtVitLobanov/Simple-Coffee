@@ -1,25 +1,38 @@
 import type { Request, Response } from "express";
-import { ViewModule } from "../modules/view-module.js";
 import { ModelModule } from "../modules/model-module.js";
 import { DataModule } from "../data/data-module.js";
+import { logger, toErrorMeta } from "../config/logger.js";
 
 export class UserController {
     static async getUserProfile(req: Request, res: Response) {
-          ViewModule.logEvent(" ~ GET user profile")
+            logger.info("Fetching user profile", {
+                userId: req.session.userId,
+                method: req.method,
+                url: req.originalUrl,
+                ip: req.ip
+            });
     
           try {
-            let userProfile: DataModule.UserProfileData | null = await ModelModule.getUserProfile(req.session.userId!)
+            const userProfile: DataModule.UserProfileData | null = await ModelModule.getUserProfile(req.session.userId!)
             
             if (!userProfile) {
-              ViewModule.logError(" ~ ! GET user profile --")
-              return res.status(500).json({error: 'Server error'})
+                logger.error("User profile returned null from database", {
+                    userId: req.session.userId,
+                    method: req.method,
+                    url: req.originalUrl
+                })
+                return res.status(500).json({error: 'Server error'})
             }
             
-            ViewModule.logEvent(" ~ | GET user profile ++")
             res.status(200).json(userProfile)
           } catch (error) {
-            ViewModule.logError(" ~ ! Get user profile --")
-            return res.status(500).send({error: "Server error"})
+                logger.error("Failed to fetch user profile", {
+                    userId: req.session.userId,
+                    method: req.method,
+                    url: req.originalUrl,
+                    ...toErrorMeta(error)
+                })
+                return res.status(500).send({error: "Server error"})
           }
               
         }
