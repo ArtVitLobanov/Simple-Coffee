@@ -1,19 +1,19 @@
 import { DataModule } from "../data/data-module.js"
 import { DatabaseSchemas } from "../data/database-schemas.js";
 import { DTO } from "../data/dto-module.js";
-import mongoose from 'mongoose'
+import { logger, toErrorMeta } from "../config/logger.js";
 
 // This "Model Module" holds logic
 export class ModelModule {
     private static dto: DTO = new DTO
 
     static async getUserFromDB(username: string, password: string) : Promise<DataModule.UserData | null> {
-        let userDocument = await DatabaseSchemas.User.findOne({
+        const userDocument = await DatabaseSchemas.User.findOne({
             name: username,
             password: password
         })
 
-        let user = this.dto.userDTO(userDocument)
+        const user = this.dto.userDTO(userDocument)
 
         if (!user) {
             return null
@@ -25,7 +25,7 @@ export class ModelModule {
     static async createNewProduct(name: string, description: string,
         price: number, image: string
     ) {
-        let productDoc = new DatabaseSchemas.Product({
+        const productDoc = new DatabaseSchemas.Product({
             name: name,
             description: description,
             amount: 1,
@@ -34,12 +34,11 @@ export class ModelModule {
         })
         
         await productDoc.save()
-
+        logger.info("Saved new product to DB", { name, price});
     }
 
     static async deleteProductOnDB(productID: string): Promise<boolean> {
         const deletedDoc = await DatabaseSchemas.Product.findByIdAndDelete(productID)
-
         return !!deletedDoc
     }
 
@@ -52,19 +51,21 @@ export class ModelModule {
                 image: form.newImage
             },
             { runValidators: true }
-        )
+        );
+        logger.info("Updated product in DB", { productID: form.productID})
     }
 
     static async userOrderToDB(products: DataModule.ProductData[], userId: string) : Promise<void> {
-        let order: DataModule.OrderData = new DataModule.OrderData(products)
+        const order: DataModule.OrderData = new DataModule.OrderData(products)
         await DatabaseSchemas.User.findByIdAndUpdate(
             userId,
             { $push: {
-                    orders: order
+                orders: order
                 }
             },
             { runValidators: true }
-        )
+        );
+        logger.info("Appended order to user in DB", { userId })
     }
 
     static async getUserProfile(userId: string): Promise<DataModule.UserProfileData | null> {
@@ -75,7 +76,11 @@ export class ModelModule {
                 return null;
             }
 
-            const userProfile = new DataModule.UserProfileData(doc._id.toString(), doc.name, doc.role!);
+            const userProfile = new DataModule.UserProfileData(
+                doc._id.toString(), 
+                doc.name, 
+                doc.role!
+            );
 
             if (Array.isArray(doc.orders)) {
                 for (let order of doc.orders) {
@@ -89,14 +94,14 @@ export class ModelModule {
             return userProfile;
 
         } catch (err) {
-            console.log("Error in getUserProfile:", err);
+            logger.error("Error in getUserProfile", { userId, ...toErrorMeta(err)})
             return null;
         }
     }
 
     static async getProductsFromDB() : Promise<DataModule.ProductData[] | null> {
-        let productsList = await DatabaseSchemas.Product.find()
-        let products: DataModule.ProductData[] = []
+        const productsList = await DatabaseSchemas.Product.find()
+        const products: DataModule.ProductData[] = []
 
         for (const productData of productsList){
             products.push(this.dto.productDTO(productData)!)
